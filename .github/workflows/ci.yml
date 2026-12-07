@@ -1,5 +1,7 @@
 name: ci
 
+# Tests run on every push to main and on pull requests. Images are built only
+# for v* tags on a commit that is on main; each tag gets a draft release.
 on:
   push:
     branches: [main]
@@ -51,9 +53,26 @@ jobs:
       - name: Fuzz boot-file parser
         run: make fuzz FUZZTIME=60s
 
+  tag-on-main:
+    name: Tag is on main
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history of all branches, for the ancestry check
+      - name: Check that the tagged commit is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::${GITHUB_REF_NAME} points to $(git rev-parse --short HEAD), which is not on main. Images are built only for tags on main."
+            exit 1
+          fi
+
   build-arm64:
     name: Image (arm64)
-    needs: test
+    needs: [test, tag-on-main]
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/build-image.yml
     with:
       arch: arm64
@@ -63,9 +82,8 @@ jobs:
 
   build-armhf:
     name: Image (armhf)
-    needs: test
-    # Slow (QEMU emulation): on pull requests only with the "build-armhf" label.
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'build-armhf')
+    needs: [test, tag-on-main]
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/build-image.yml
     with:
       arch: armhf

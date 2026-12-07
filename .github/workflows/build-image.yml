@@ -33,6 +33,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # pi-gen-action's increase-runner-disk-size deletes the runner's tool
+          # cache (this Go included), so the post-job cache save cannot work.
+          # Only one small binary is built here; the cache would not help.
+          cache: false
       - name: Load pinned versions and image defaults
         run: |
           grep -hvE '^[[:space:]]*(#|$)' versions.env image.env >> "${GITHUB_ENV}"

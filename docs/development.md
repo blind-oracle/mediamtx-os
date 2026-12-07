@@ -47,8 +47,9 @@ How it fits together:
 
 In CI (`.github/workflows/build-image.yml`):
 
+- Images are built only for `v*` tags, and only if the tagged commit is on `main`. Pushes to `main` and pull requests run the tests only.
 - Both images are built with [`usimd/pi-gen-action`](https://github.com/usimd/pi-gen-action) at the pi-gen tag pinned in `versions.env`.
-- arm64 runs natively on `ubuntu-24.04-arm`. armhf runs on x86 under QEMU and takes 1.5–2.5 hours, so on pull requests it builds only when the PR has the `build-armhf` label.
+- arm64 runs natively on `ubuntu-24.04-arm`. armhf runs on x86 under QEMU and takes 1.5–2.5 hours.
 - GitHub's arm64 runners are free for public repositories. For private ones, change `runner` in `ci.yml`.
 
 ## Pinned versions
@@ -62,8 +63,8 @@ In CI (`.github/workflows/build-image.yml`):
 
 ## Releasing
 
-1. Make sure `main` is green, including the armhf build.
-2. Tag: `git tag v0.1.0 && git push origin v0.1.0`.
+1. Make sure the tests on `main` are green.
+2. Tag a commit on `main`: `git tag v0.1.0 && git push origin v0.1.0`. To try an image build without a real release, push a pre-release tag such as `v0.1.0-rc.1` and delete its draft release afterwards.
 3. CI builds both images and creates a **draft** release with:
    - the images and their `.os.json`, `.info` (package list) and `.bmap`;
    - `rpi-imager.json`;

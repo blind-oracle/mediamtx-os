@@ -71,7 +71,7 @@ On each boot, before the network starts, `mediamtx-os apply-boot` reads `mediamt
 
 ## Building
 
-Images are built by GitHub Actions on every push. arm64 builds run natively on arm64 runners; armhf builds run under QEMU. Each image gets a static smoke test, and the arm64 image also gets an end-to-end test in `systemd-nspawn`. Tagging `vX.Y.Z` creates a draft release with both images, checksums, build provenance and a Raspberry Pi Imager repository file.
+GitHub Actions runs the tests on every push to `main` and on pull requests. Images are built only when a `vX.Y.Z` tag is pushed for a commit on `main`. arm64 builds run natively on arm64 runners; armhf builds run under QEMU. Each image gets a static smoke test, and the arm64 image also gets an end-to-end test in `systemd-nspawn`. Each tag gets a draft release with both images, checksums, build provenance and a Raspberry Pi Imager repository file.
 
 ```sh
 make test          # unit tests (works on macOS and Linux)
