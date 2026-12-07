@@ -1,0 +1,21 @@
+[Unit]
+Description=MediaMTX OS privileged helper for the web UI
+Requires=mediamtx-os-agent.socket
+After=mediamtx-os-agent.socket mediamtx-os-apply.service
+
+[Service]
+ExecStart=/usr/local/bin/mediamtx-os agent
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=read-only
+ProtectSystem=strict
+# Everything the agent may change. /etc/hosts and /etc/hostname are edited in
+# place; hostnamectl/timedatectl/nmcli/systemctl go through D-Bus.
+ReadWritePaths=/etc/mediamtx /etc/mediamtx-os /etc/NetworkManager/system-connections
+ReadWritePaths=/var/lib/mediamtx-os /var/lib/NetworkManager /var/lib/systemd/rfkill
+ReadWritePaths=/boot/firmware /run/mediamtx-os /etc/hosts
+ProtectKernelModules=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native

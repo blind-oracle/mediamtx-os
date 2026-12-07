@@ -1,0 +1,101 @@
+# ============================ MediaMTX OS ============================
+#
+# Settings for your Raspberry Pi camera. Edit this file on any computer
+# with a plain-text editor (Notepad, TextEdit in plain-text mode, nano).
+#
+# - Format: KEY=value, one per line. Lines starting with # are comments.
+# - Quotes are optional. Use them only to keep spaces at the start or end.
+# - '#' inside a value is part of the value (handy for passwords).
+# - An empty value means "leave this setting as it is".
+# - The file is applied at boot whenever it has changed. Only the settings
+#   you changed are applied, so it will not undo changes made in the web UI.
+# - Results (and any mistakes found) are written next to this file in
+#   mediamtx-os-status.txt.
+# - To re-apply everything, create an empty file named mediamtx-os.reset
+#   next to this one.
+#
+# After booting, open http://mediamtx-XXXX.local/ (see the status file for
+# the exact name and IP address) or http://<HOSTNAME>.local/ if you set one.
+#
+# Full reference: @REPO_URL@/blob/main/docs/configuration.md
+# =====================================================================
+
+
+# ----------------------------- Wi-Fi ---------------------------------
+# Leave WIFI_SSID empty to use Ethernet only.
+
+# Network name (case sensitive).
+WIFI_SSID=
+# Password, 8-63 characters. Leave empty for an open network.
+WIFI_PASSWORD=
+# Two-letter country code where the camera is used: US, GB, DE, FR, ...
+# Wi-Fi stays limited (or off on some boards) until this is set.
+WIFI_COUNTRY=
+# yes if the network name is hidden (not broadcast).
+WIFI_HIDDEN=no
+# auto (recommended: WPA2, also joins mixed WPA2/WPA3 networks),
+# wpa2, wpa3 (WPA3-only networks; not supported by Pi 3B / Zero W) or open.
+WIFI_SECURITY=auto
+# Static IPv4 address with prefix length, e.g. 192.168.1.50/24.
+# Leave empty to get an address automatically (DHCP).
+WIFI_ADDRESS=
+WIFI_GATEWAY=
+# DNS servers, comma separated, e.g. 1.1.1.1,9.9.9.9
+WIFI_DNS=
+
+
+# --------------------------- Ethernet --------------------------------
+# Ethernet always works with DHCP. Fill these in only for a static address.
+
+ETH_ADDRESS=
+ETH_GATEWAY=
+ETH_DNS=
+
+
+# ---------------------------- System ---------------------------------
+
+# Device name: letters, digits and '-'. The web UI is then reachable at
+# http://<HOSTNAME>.local/  Empty = mediamtx-XXXX (unique per board).
+HOSTNAME=
+# Time zone for logs and the on-video clock, e.g. Europe/Berlin,
+# America/New_York, Asia/Tokyo. Empty = UTC.
+TIMEZONE=
+# Password for the user "admin" (web UI and streams), at least 8 characters.
+# Empty = you choose it in the browser on the first visit.
+# Recommended if other people share your network.
+ADMIN_PASSWORD=
+
+
+# ------------------------- Stream access -----------------------------
+
+# yes = watching a stream needs the admin password (or STREAM_USER below).
+# no  = anyone on your network can watch without a password.
+STREAM_AUTH=yes
+# Optional extra read-only account, e.g. for an NVR, Home Assistant or VLC.
+STREAM_USER=
+STREAM_PASSWORD=
+
+
+# ---------------------------- Camera ---------------------------------
+# Normally you set these in the web UI. Empty = keep the current value
+# (on first boot: a sensible default for your Raspberry Pi model).
+
+# Resolution, e.g. 1920x1080 or 1280x720
+CAMERA_RESOLUTION=
+# Frames per second, e.g. 30
+CAMERA_FPS=
+# H.264 bitrate in kbit/s, e.g. 4000
+CAMERA_BITRATE=
+# 0, or 180 if the camera is mounted upside down
+CAMERA_ROTATION=
+
+
+# ----------------------------- SSH -----------------------------------
+# SSH is off unless SSH=yes. It needs a public key or a password.
+
+SSH=no
+SSH_USER=admin
+# Public key, e.g. ssh-ed25519 AAAA... you@laptop  (repeat the line for more keys)
+SSH_AUTHORIZED_KEY=
+# Leave empty for key-only login (recommended).
+SSH_PASSWORD=

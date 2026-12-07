@@ -1,0 +1,88 @@
+name: build-image
+
+on:
+  workflow_call:
+    inputs:
+      arch:
+        description: arm64 or armhf
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+      timeout:
+        type: number
+        default: 120
+      e2e:
+        description: run the systemd-nspawn end-to-end test (needs a native runner)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build ${{ inputs.arch }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: ${{ inputs.timeout }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # git describe
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Load pinned versions and image defaults
+        run: |
+          grep -hvE '^[[:space:]]*(#|$)' versions.env image.env >> "${GITHUB_ENV}"
+          if [ "${{ inputs.arch }}" = armhf ]; then ref="$(grep '^PIGEN_REF_ARMHF=' versions.env | cut -d= -f2)"; else ref="$(grep '^PIGEN_REF_ARM64=' versions.env | cut -d= -f2)"; fi
+          echo "PIGEN_REF=${ref}" >> "${GITHUB_ENV}"
+          echo "VERSION=$(git describe --tags --always --dirty)" >> "${GITHUB_ENV}"
+      - name: Prepare stage files (MediaMTX + mediamtx-os)
+        run: make stage-files ARCH=${{ inputs.arch }}
+      - name: Build image with pi-gen
+        id: pigen
+        uses: usimd/pi-gen-action@563dc176d42d631b9c36d0e5bf00c90f23e99bc5 # v2.0.1
+        with:
+          image-name: mediamtx-os-${{ env.VERSION }}-${{ inputs.arch }}
+          pi-gen-version: ${{ env.PIGEN_REF }}
+          release: trixie
+          stage-list: stage0 stage1 stage2 ./stage-mediamtx
+          export-last-stage-only: true
+          compression: xz
+          compression-level: ${{ env.IMG_XZ_LEVEL }}
+          hostname: ${{ env.IMG_HOSTNAME }}
+          username: pi
+          enable-ssh: 0
+          enable-cloud-init: 1
+          locale: ${{ env.IMG_LOCALE }}
+          timezone: ${{ env.IMG_TIMEZONE }}
+          keyboard-keymap: ${{ env.IMG_KEYMAP }}
+          keyboard-layout: ${{ env.IMG_KEYBOARD_LAYOUT }}
+          pi-gen-release: MediaMTX OS ${{ env.VERSION }}
+          increase-runner-disk-size: true
+          verbose-output: true
+          github-token: ${{ github.token }}
+      - name: Collect artifacts
+        run: scripts/collect-artifacts.sh "${{ steps.pigen.outputs.image-path }}" ${{ inputs.arch }} out
+      - name: Free disk space
+        run: |
+          sudo rm -rf pi-gen/work || true
+          docker system prune -af --volumes >/dev/null 2>&1 || true
+          df -h .
+      - name: Smoke test
+        run: sudo scripts/smoke-test-image.sh out/*.img.xz ${{ inputs.arch }}
+      - name: End-to-end test (systemd-nspawn)
+        if: inputs.e2e
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends systemd-container
+          sudo scripts/e2e-test-image.sh out/*.img.xz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ inputs.arch }}
+          path: out/
+          compression-level: 0 # already xz-compressed
+          retention-days: 14
+          if-no-files-found: error

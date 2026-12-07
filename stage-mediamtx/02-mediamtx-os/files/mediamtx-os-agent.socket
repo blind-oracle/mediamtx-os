@@ -1,0 +1,12 @@
+[Unit]
+Description=MediaMTX OS privileged helper socket
+
+[Socket]
+ListenStream=/run/mediamtx-os/agent.sock
+SocketUser=root
+SocketGroup=mtxweb
+SocketMode=0660
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

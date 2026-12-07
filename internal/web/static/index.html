@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>MediaMTX OS</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar" id="topbar" hidden>
+    <a class="brand" href="#/"><img src="/static/icon.svg" alt="" width="24" height="24"><span>MediaMTX OS</span></a>
+    <span class="host" id="host"></span>
+    <nav id="nav">
+      <a href="#/" data-route="dashboard">Dashboard</a>
+      <a href="#/live" data-route="live">Live</a>
+      <a href="#/camera" data-route="camera">Camera</a>
+      <a href="#/network" data-route="network">Network</a>
+      <a href="#/system" data-route="system">System</a>
+    </nav>
+    <button class="link" id="logout" type="button">Log out</button>
+  </header>
+
+  <main id="app" aria-live="polite">
+    <p class="muted center">Loading…</p>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- ===================== Templates ===================== -->
+
+  <template id="tpl-auth">
+    <section class="auth card">
+      <img src="/static/icon.svg" alt="" width="56" height="56">
+      <h1 data-title>Log in</h1>
+      <p class="muted" data-lead></p>
+      <form data-form autocomplete="on">
+        <input type="text" name="username" value="admin" autocomplete="username" hidden>
+        <label>Password<input type="password" name="password" required minlength="8" autocomplete="current-password" autofocus></label>
+        <label data-confirm hidden>Repeat password<input type="password" name="confirm" minlength="8" autocomplete="new-password"></label>
+        <p class="error" data-error hidden></p>
+        <button type="submit" class="primary" data-submit>Log in</button>
+      </form>
+      <p class="muted small" data-hint></p>
+    </section>
+  </template>
+
+  <template id="tpl-dashboard">
+    <section class="grid">
+      <article class="card span2">
+        <header class="card-h"><h2>Camera</h2><span class="badge" data-stream-badge>…</span></header>
+        <div class="preview-wrap">
+          <iframe class="preview" data-preview title="Live preview" allow="autoplay; fullscreen" loading="lazy"></iframe>
+        </div>
+        <dl class="kv" data-stream-kv></dl>
+      </article>
+      <article class="card">
+        <header class="card-h"><h2>Watch</h2></header>
+        <p class="muted small">Use these in VLC, an NVR, Home Assistant or Frigate. Unless stream access is public, log in as <b>admin</b> (or the stream user set on the System page).</p>
+        <div class="urls" data-urls></div>
+      </article>
+      <article class="card">
+        <header class="card-h"><h2>System</h2></header>
+        <dl class="kv" data-system-kv></dl>
+        <div data-warnings></div>
+      </article>
+      <article class="card">
+        <header class="card-h"><h2>Network</h2></header>
+        <dl class="kv" data-net-kv></dl>
+      </article>
+    </section>
+  </template>
+
+  <template id="tpl-live">
+    <section class="card live-card">
+      <header class="card-h"><h2>Live view</h2>
+        <span class="actions"><a href="/webrtc/cam/" target="_blank" rel="noopener">Open in new tab</a> · <a href="/hls/cam/" target="_blank" rel="noopener">HLS player</a></span>
+      </header>
+      <div class="live-wrap"><iframe class="live" data-live title="Live view" allow="autoplay; fullscreen"></iframe></div>
+      <p class="muted small">WebRTC needs UDP port 8189 to reach the camera. If the picture does not start (e.g. through a VPN), use the HLS player.</p>
+    </section>
+  </template>
+
+  <template id="tpl-camera">
+    <form class="grid" data-form>
+      <article class="card">
+        <header class="card-h"><h2>Stream</h2></header>
+        <label>Resolution
+          <select name="resolution" data-resolution></select>
+        </label>
+        <div class="row" data-custom-res hidden>
+          <label>Width<input type="number" name="width" min="64" max="4608" step="2"></label>
+          <label>Height<input type="number" name="height" min="64" max="3496" step="2"></label>
+        </div>
+        <label>Frames per second<input type="number" name="fps" min="1" max="120" step="any"></label>
+        <label>Bitrate (kbit/s)<input type="number" name="bitrateKbps" min="100" max="25000" step="100"></label>
+        <label>Encoder
+          <select name="codec">
+            <option value="auto">Automatic</option>
+            <option value="hardwareH264" data-hw>H.264 (hardware)</option>
+            <option value="softwareH264">H.264 (software)</option>
+            <option value="mjpeg">MJPEG</option>
+          </select>
+        </label>
+        <div class="row">
+          <label>H.264 profile
+            <select name="h264Profile"><option>auto</option><option>baseline</option><option>main</option><option>high</option></select>
+          </label>
+          <label>H.264 level
+            <select name="h264Level"><option>4.0</option><option>4.1</option><option>4.2</option></select>
+          </label>
+        </div>
+        <label>Keyframe interval (frames)<input type="number" name="idrPeriod" min="1" max="600"></label>
+        <label>MJPEG quality<input type="number" name="mjpegQuality" min="1" max="100"></label>
+        <p class="muted small" data-encoder-note></p>
+      </article>
+
+      <article class="card">
+        <header class="card-h"><h2>Image</h2></header>
+        <label>Orientation
+          <select name="orientation">
+            <option value="0">Normal</option>
+            <option value="180">Rotated 180° (upside down)</option>
+            <option value="h">Mirrored horizontally</option>
+            <option value="v">Flipped vertically</option>
+          </select>
+        </label>
+        <label class="range">Brightness <output></output><input type="range" name="brightness" min="-1" max="1" step="0.05"></label>
+        <label class="range">Contrast <output></output><input type="range" name="contrast" min="0" max="4" step="0.05"></label>
+        <label class="range">Saturation <output></output><input type="range" name="saturation" min="0" max="4" step="0.05"></label>
+        <label class="range">Sharpness <output></output><input type="range" name="sharpness" min="0" max="4" step="0.05"></label>
+        <label class="range">Exposure compensation (EV) <output></output><input type="range" name="ev" min="-4" max="4" step="0.25"></label>
+        <div class="row">
+          <label>Exposure<select name="exposure"><option>normal</option><option>short</option><option>long</option></select></label>
+          <label>Metering<select name="metering"><option>centre</option><option>spot</option><option>matrix</option></select></label>
+        </div>
+        <div class="row">
+          <label>White balance
+            <select name="awb"><option>auto</option><option>daylight</option><option>cloudy</option><option>indoor</option><option>fluorescent</option><option>incandescent</option><option>tungsten</option></select>
+          </label>
+          <label>Denoise<select name="denoise"><option>off</option><option>cdn_off</option><option>cdn_fast</option><option>cdn_hq</option></select></label>
+        </div>
+        <label>Anti-flicker
+          <select name="flickerPeriod"><option value="0">Off</option><option value="10000">50 Hz mains</option><option value="8333">60 Hz mains</option></select>
+        </label>
+        <label class="check"><input type="checkbox" name="hdr"> HDR (Camera Module 3)</label>
+      </article>
+
+      <article class="card">
+        <header class="card-h"><h2>Focus</h2></header>
+        <p class="muted small">For cameras with autofocus (Camera Module 3).</p>
+        <label>Autofocus<select name="afMode"><option value="continuous">Continuous</option><option value="auto">Once at start</option><option value="manual">Manual</option></select></label>
+        <div class="row">
+          <label>Range<select name="afRange"><option>normal</option><option>macro</option><option>full</option></select></label>
+          <label>Speed<select name="afSpeed"><option>normal</option><option>fast</option></select></label>
+        </div>
+        <label class="range">Manual focus (dioptres; 0 = infinity) <output></output><input type="range" name="lensPosition" min="0" max="10" step="0.1"></label>
+      </article>
+
+      <article class="card">
+        <header class="card-h"><h2>Text overlay</h2></header>
+        <label class="check"><input type="checkbox" name="textOverlayEnable"> Show text on the video</label>
+        <label>Text (strftime format, e.g. %Y-%m-%d %H:%M:%S)<input type="text" name="textOverlay" maxlength="128"></label>
+      </article>
+
+      <div class="savebar span-all">
+        <button type="button" class="secondary" data-defaults>Board defaults</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </template>
+
+  <template id="tpl-network">
+    <section class="grid">
+      <article class="card span-all">
+        <header class="card-h"><h2>Status</h2></header>
+        <dl class="kv" data-status></dl>
+      </article>
+      <form class="card" data-wifi>
+        <header class="card-h"><h2>Wi-Fi</h2></header>
+        <label>Country<input name="country" maxlength="2" placeholder="e.g. US, GB, DE" autocapitalize="characters" required></label>
+        <label>Network name (SSID)
+          <span class="with-btn"><input name="ssid" list="ssids" autocomplete="off"><button type="button" class="secondary" data-scan>Scan</button></span>
+          <datalist id="ssids"></datalist>
+        </label>
+        <label>Password<input type="password" name="password" autocomplete="new-password"></label>
+        <div class="row">
+          <label>Security<select name="security"><option value="auto">Automatic (WPA2/WPA3)</option><option value="wpa2">WPA2</option><option value="wpa3">WPA3 only</option><option value="open">Open</option></select></label>
+          <label class="check"><input type="checkbox" name="hiddenNet"> Hidden network</label>
+        </div>
+        <fieldset data-ipv4="wifi"></fieldset>
+        <p class="muted small">If the camera is connected over Wi-Fi, this page disconnects while it switches. If the new settings do not work within 45 seconds, the previous ones are restored.</p>
+        <div class="savebar"><button type="button" class="secondary danger" data-remove>Remove Wi-Fi</button><button class="primary" type="submit">Connect</button></div>
+      </form>
+      <form class="card" data-eth>
+        <header class="card-h"><h2>Ethernet</h2></header>
+        <fieldset data-ipv4="eth"></fieldset>
+        <div class="savebar"><button class="primary" type="submit">Apply</button></div>
+      </form>
+    </section>
+  </template>
+
+  <template id="tpl-ipv4">
+    <legend>IPv4</legend>
+    <div class="seg">
+      <label><input type="radio" value="dhcp"> Automatic (DHCP)</label>
+      <label><input type="radio" value="static"> Static</label>
+    </div>
+    <div data-static>
+      <label>Address with prefix<input data-f="address" placeholder="192.168.1.50/24"></label>
+      <label>Gateway<input data-f="gateway" placeholder="192.168.1.1"></label>
+      <label>DNS servers<input data-f="dns" placeholder="1.1.1.1, 9.9.9.9"></label>
+    </div>
+  </template>
+
+  <template id="tpl-system">
+    <section class="grid">
+      <form class="card" data-hostname>
+        <header class="card-h"><h2>Device name</h2></header>
+        <label>Host name<input name="hostname" required pattern="[A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?"></label>
+        <p class="muted small">Reachable as http://<i data-preview-host></i>.local/</p>
+        <div class="savebar"><button class="primary">Save</button></div>
+      </form>
+      <form class="card" data-timezone>
+        <header class="card-h"><h2>Time zone</h2></header>
+        <label>Time zone<input name="timezone" list="tzlist" required></label>
+        <datalist id="tzlist"></datalist>
+        <div class="savebar"><button type="button" class="secondary" data-browser-tz>Use this browser's</button><button class="primary">Save</button></div>
+      </form>
+      <form class="card" data-password>
+        <header class="card-h"><h2>Admin password</h2></header>
+        <input type="text" name="username" value="admin" autocomplete="username" hidden>
+        <label>Current password<input type="password" name="current" required autocomplete="current-password"></label>
+        <label>New password<input type="password" name="new" required minlength="8" autocomplete="new-password"></label>
+        <label>Repeat new password<input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
+        <p class="muted small">Used for this page and for watching streams (user <b>admin</b>). Other browsers are logged out.</p>
+        <div class="savebar"><button class="primary">Change password</button></div>
+      </form>
+      <form class="card" data-stream>
+        <header class="card-h"><h2>Stream access</h2></header>
+        <label class="check"><input type="checkbox" name="public"> Anyone on the network may watch without a password</label>
+        <p class="muted small">Optional read-only account for NVRs and players, so they do not need the admin password.</p>
+        <label>Stream user<input name="viewerUser" autocomplete="off" placeholder="e.g. nvr"></label>
+        <label>Stream password<input type="password" name="viewerPassword" autocomplete="new-password" placeholder="unchanged"></label>
+        <div class="savebar"><button class="primary">Save</button></div>
+      </form>
+      <article class="card">
+        <header class="card-h"><h2>Maintenance</h2></header>
+        <dl class="kv" data-about></dl>
+        <div class="savebar"><button type="button" class="secondary" data-restart>Restart camera service</button><button type="button" class="secondary danger" data-reboot>Reboot</button></div>
+      </article>
+      <article class="card span2">
+        <header class="card-h"><h2>Logs</h2>
+          <span class="actions"><select data-log-unit>
+            <option value="mediamtx">MediaMTX</option><option value="apply">Boot settings</option><option value="network">Network</option>
+            <option value="web">Web UI</option><option value="agent">Agent</option><option value="cloudinit">cloud-init</option>
+          </select> <button type="button" class="secondary" data-log-refresh>Refresh</button></span>
+        </header>
+        <pre class="logs" data-logs></pre>
+      </article>
+    </section>
+  </template>
+</body>
+</html>

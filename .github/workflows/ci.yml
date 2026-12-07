@@ -1,0 +1,130 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install tools
+        run: |
+          # nmcli is needed for its --offline keyfile generator only: keep the
+          # NetworkManager daemon from starting and managing the runner's network.
+          printf '#!/bin/sh\nexit 101\n' | sudo tee /usr/sbin/policy-rc.d >/dev/null
+          sudo chmod +x /usr/sbin/policy-rc.d
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends shellcheck network-manager jq
+          sudo rm -f /usr/sbin/policy-rc.d
+          nmcli --version
+      - name: Lint (gofmt, go vet, pi-gen stage, shellcheck)
+        run: make lint
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+      - name: Unit tests
+        run: make test
+      - name: Docs up to date
+        run: make docs-check
+      - name: Integration tests (real MediaMTX)
+        run: make test-integration
+      - name: Keyfile round trip (real nmcli)
+        run: make test-nmcli
+      - name: Fuzz boot-file parser
+        run: make fuzz FUZZTIME=60s
+
+  build-arm64:
+    name: Image (arm64)
+    needs: test
+    uses: ./.github/workflows/build-image.yml
+    with:
+      arch: arm64
+      runner: ubuntu-24.04-arm # native: no QEMU
+      timeout: 120
+      e2e: true
+
+  build-armhf:
+    name: Image (armhf)
+    needs: test
+    # Slow (QEMU emulation): on pull requests only with the "build-armhf" label.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'build-armhf')
+    uses: ./.github/workflows/build-image.yml
+    with:
+      arch: armhf
+      runner: ubuntu-24.04 # GitHub's arm64 runners cannot execute 32-bit ARM code
+      timeout: 300
+      e2e: false
+
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: [build-arm64, build-armhf]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: dist
+          merge-multiple: true
+      - name: Standalone binaries
+        run: make cross
+      - name: Raspberry Pi Imager repository and checksums
+        run: |
+          scripts/gen-imager-json.sh dist "${GITHUB_REF_NAME}" "${GITHUB_REPOSITORY}" > dist/rpi-imager.json
+          cd dist && sha256sum ./*.img.xz mediamtx-os-linux-* | sed 's| \./| |' > SHA256SUMS
+          ls -la
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.img.xz
+            dist/mediamtx-os-linux-*
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . ./versions.env
+          cat > notes.md <<NOTES
+          MediaMTX OS ${GITHUB_REF_NAME} — Raspberry Pi OS Lite (${PIGEN_REF_ARM64%-arm64}) + MediaMTX ${MEDIAMTX_VERSION}.
+
+          | Image | Boards |
+          |---|---|
+          | \`mediamtx-os-${GITHUB_REF_NAME}-arm64.img.xz\` | Raspberry Pi 3, 4, 5, 400, 500, Zero 2 W, CM3/4/5 |
+          | \`mediamtx-os-${GITHUB_REF_NAME}-armhf.img.xz\` | Raspberry Pi 1, 2, Zero, Zero W |
+
+          **Flash with Raspberry Pi Imager:** add the custom repository
+          \`https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/rpi-imager.json\`,
+          or use "Use custom" with the downloaded \`.img.xz\`. Then edit \`mediamtx-os.txt\`
+          on the boot partition (Wi-Fi, password, ...) — see the README.
+          NOTES
+          gh release create "${GITHUB_REF_NAME}" --draft --verify-tag \
+            --title "MediaMTX OS ${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes \
+            dist/*.img.xz dist/*.os.json dist/*.info dist/*.bmap dist/rpi-imager.json dist/SHA256SUMS dist/mediamtx-os-linux-*

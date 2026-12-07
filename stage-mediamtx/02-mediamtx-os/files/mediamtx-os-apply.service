@@ -1,0 +1,22 @@
+[Unit]
+Description=Apply mediamtx-os.txt from the boot partition
+Documentation=file:///boot/firmware/mediamtx-os.txt
+DefaultDependencies=no
+After=local-fs.target systemd-remount-fs.service
+RequiresMountsFor=/boot/firmware /var/lib
+Before=network-pre.target NetworkManager.service ssh.service avahi-daemon.service
+Before=cloud-init.service cloud-init-network.service
+Before=mediamtx.service mediamtx-os-web.service mediamtx-os-agent.service shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/mediamtx-os apply-boot
+# 2 = applied with errors (reported in mediamtx-os-status.txt): never block boot.
+SuccessExitStatus=2
+TimeoutStartSec=90s
+
+[Install]
+WantedBy=multi-user.target

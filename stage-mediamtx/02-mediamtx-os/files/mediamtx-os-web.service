@@ -1,0 +1,39 @@
+[Unit]
+Description=MediaMTX OS web UI
+Requires=mediamtx-os-web.socket
+After=mediamtx-os-web.socket mediamtx-os-apply.service
+
+[Service]
+User=mtxweb
+Group=mtxweb
+ExecStart=/usr/local/bin/mediamtx-os web
+Environment=GOMEMLIMIT=64MiB
+StateDirectory=mediamtx-os-web
+StateDirectoryMode=0700
+Restart=always
+RestartSec=2
+
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+# Development configuration for scripts/dev-run.sh: same servers as on the
+# device, but "cam" is published by ffmpeg instead of the Raspberry Pi camera.
+logLevel: info
+authMethod: internal
+authInternalUsers:
+  - user: any
+    pass: ""
+    ips: []
+    permissions:
+      - action: api
+      - action: publish
+      - action: read
+      - action: playback
+api: true
+apiAddress: 127.0.0.1:9997
+rtsp: true
+rtspAddress: :8554
+hls: true
+hlsAddress: :8888
+webrtc: true
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+rtmp: false
+srt: false
+moq: false
+paths:
+  cam:
+    source: publisher

@@ -1,0 +1,58 @@
+name: bump-deps
+
+# Weekly: newest MediaMTX release and the pi-gen tag of the newest official
+# Raspberry Pi OS release. Opens a pull request; CI then builds and tests.
+#
+# Pull requests opened with the default GITHUB_TOKEN do not trigger CI. To get
+# CI on bot PRs, create a GitHub App and set the BOT_APP_ID variable and the
+# BOT_APP_PRIVATE_KEY secret. Also enable "Allow GitHub Actions to create and
+# approve pull requests" in the repository settings.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: App token
+        id: app
+        if: vars.BOT_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Update versions.env
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Automated update of pinned upstream versions:"
+            echo
+            echo '```'
+            scripts/bump-deps.sh
+            echo '```'
+            echo
+            echo "Before merging: wait for the image builds and smoke tests; flash and test on hardware before a release."
+          } > "${RUNNER_TEMP}/body.md"
+          cat "${RUNNER_TEMP}/body.md"
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app.outputs.token || github.token }}
+          branch: bot/bump-deps
+          delete-branch: true
+          commit-message: Bump MediaMTX and Raspberry Pi OS base versions
+          title: Bump MediaMTX / Raspberry Pi OS base versions
+          body-path: ${{ runner.temp }}/body.md
+          labels: dependencies, build-armhf
+          add-paths: versions.env

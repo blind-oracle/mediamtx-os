@@ -1,0 +1,13 @@
+[Unit]
+Description=Write network details to mediamtx-os-status.txt on the boot partition
+After=network-online.target mediamtx-os-apply.service
+Wants=network-online.target
+RequiresMountsFor=/boot/firmware
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mediamtx-os status --update-boot-file --wait-address 60s
+TimeoutStartSec=90s
+
+[Install]
+WantedBy=multi-user.target

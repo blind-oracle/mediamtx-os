@@ -1,0 +1,10 @@
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">Camera %h</name>
+  <service>
+    <type>_rtsp._tcp</type>
+    <port>8554</port>
+    <txt-record>path=/cam</txt-record>
+  </service>
+</service-group>

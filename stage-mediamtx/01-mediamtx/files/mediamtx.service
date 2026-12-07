@@ -1,0 +1,40 @@
+[Unit]
+Description=MediaMTX streaming server (Raspberry Pi camera)
+Documentation=https://github.com/bluenviron/mediamtx
+After=network.target mediamtx-os-apply.service
+Wants=network.target
+StartLimitIntervalSec=0
+
+[Service]
+User=mediamtx
+Group=mediamtx
+# video: camera and hardware H.264 encoder (/dev/video*, /dev/media*);
+# without it MediaMTX silently falls back to the slow software encoder.
+SupplementaryGroups=video render
+WorkingDirectory=/var/lib/mediamtx
+StateDirectory=mediamtx
+# Validate mediamtx.yml first and restore the last good copy if it is broken
+# (runs as root because of the '+').
+ExecStartPre=+/usr/local/bin/mediamtx-os mtx-precheck
+ExecStart=/usr/local/bin/mediamtx /etc/mediamtx/mediamtx.yml
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+Nice=-5
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Intentionally not set: PrivateDevices, ProtectClock and DeviceAllow (any of
+# them restricts /dev; the camera needs /dev/video*, /dev/media*,
+# /dev/dma_heap/*) and MemoryDenyWriteExecute (libcamera). MediaMTX extracts
+# its camera helper to a temporary directory, which must allow execution.
+
+[Install]
+WantedBy=multi-user.target

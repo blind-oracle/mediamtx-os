@@ -1,0 +1,26 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - misspell
+  settings:
+    staticcheck:
+      checks:
+        - all
+        - -ST1000 # package comments everywhere
+        - -ST1003 # naming (e.g. SSID, PSK acronyms are fine)
+        - -ST1005 # error strings are user-facing sentences here ("Wi-Fi …")
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+        - -QF*
+  exclusions:
+    generated: lax
+    presets:
+      - std-error-handling

@@ -1,0 +1,18 @@
+# Build outputs
+/dist/
+/out/
+/.cache/
+/pi-gen/
+/work/
+/deploy/
+
+# Generated pi-gen stage inputs (produced by `make stage-files`)
+/stage-mediamtx/build-info.env
+/stage-mediamtx/01-mediamtx/files/mediamtx_*.tar.gz
+/stage-mediamtx/02-mediamtx-os/files/mediamtx-os
+
+# Local dev
+/tmp/
+*.test
+*.out
+.DS_Store
