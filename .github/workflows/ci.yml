@@ -145,4 +145,4 @@ jobs:
           NOTES
           gh release create "${GITHUB_REF_NAME}" --draft --verify-tag \
             --title "MediaMTX OS ${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes \
-            dist/*.img.xz dist/*.os.json dist/*.info dist/*.bmap dist/rpi-imager.json dist/SHA256SUMS dist/mediamtx-os-linux-*
+            dist/*.img.xz dist/*.os.json dist/*.info dist/rpi-imager.json dist/SHA256SUMS dist/mediamtx-os-linux-*

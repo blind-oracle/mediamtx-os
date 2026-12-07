@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # collect-artifacts.sh IMAGE_XZ ARCH OUT_DIR
-# Copy a pi-gen image and its metadata (.os.json, .info, .bmap) to OUT_DIR
-# under release names: mediamtx-os-<version>-<arch>.*
+# Copy a pi-gen image and its metadata (.os.json, .info) to OUT_DIR under
+# release names: mediamtx-os-<version>-<arch>.*
+# (pi-gen writes a .bmap only if bmaptool is installed, which its build
+# container does not have; Raspberry Pi Imager does not use one.)
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -20,14 +22,13 @@ mkdir -p "${out}"
 cp "${img}" "${out}/${base}.img.xz"
 # pi-gen names the metadata after IMG_FILENAME, i.e. the archive name without
 # the "image_" prefix.
-for ext in info bmap os.json; do
+# Both are needed for the release (package list, Imager metadata): fail here
+# rather than in the release job.
+for ext in info os.json; do
 	f="${src_dir}/${src_base#image_}.${ext}"
 	[ -f "${f}" ] || f="$(find "${src_dir}" -maxdepth 1 -name "*.${ext}" | head -n1)"
-	if [ -n "${f}" ] && [ -f "${f}" ]; then
-		cp "${f}" "${out}/${base}.${ext}"
-	else
-		echo "warning: no .${ext} next to ${img}" >&2
-	fi
+	[ -n "${f}" ] && [ -f "${f}" ] || die "no .${ext} next to ${img}"
+	cp "${f}" "${out}/${base}.${ext}"
 done
 
 if [ -f "${out}/${base}.os.json" ] && command -v jq >/dev/null; then

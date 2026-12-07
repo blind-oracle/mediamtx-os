@@ -66,7 +66,7 @@ In CI (`.github/workflows/build-image.yml`):
 1. Make sure the tests on `main` are green.
 2. Tag a commit on `main`: `git tag v0.1.0 && git push origin v0.1.0`. To try an image build without a real release, push a pre-release tag such as `v0.1.0-rc.1` and delete its draft release afterwards.
 3. CI builds both images and creates a **draft** release with:
-   - the images and their `.os.json`, `.info` (package list) and `.bmap`;
+   - the images and their `.os.json` (Imager metadata) and `.info` (package list);
    - `rpi-imager.json`;
    - `SHA256SUMS`;
    - standalone `mediamtx-os` binaries;
