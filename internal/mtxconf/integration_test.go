@@ -7,6 +7,8 @@ package mtxconf
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"net"
 	"net/http"
@@ -28,9 +30,11 @@ func mediamtxBin(t *testing.T) string {
 	return bin
 }
 
+// sha256Cred builds a MediaMTX hashed credential, like auth.MediaMTXHash
+// (not imported, to keep the packages independent).
 func sha256Cred(pw string) string {
-	// Same as auth.MediaMTXHash (not imported to keep packages independent).
-	return mustHash(pw)
+	sum := sha256.Sum256([]byte(pw))
+	return "sha256:" + base64.StdEncoding.EncodeToString(sum[:])
 }
 
 func TestRealValidateVariants(t *testing.T) {

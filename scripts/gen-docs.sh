@@ -6,11 +6,20 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 doc="${REPO_ROOT}/docs/configuration.md"
-table="$(cd "${REPO_ROOT}" && go run ./cmd/mediamtx-os gen-docs)"
-tmp="$(mktemp)"
-awk -v table="${table}" '
-	/<!-- BEGIN SETTINGS TABLE/ { print; print table; skip = 1; next }
+tmp="$(mktemp -d)"
+trap 'rm -rf "${tmp}"' EXIT
+(cd "${REPO_ROOT}" && go run ./cmd/mediamtx-os gen-docs) >"${tmp}/table.md"
+# The table is read from a file: awk -v would mangle backslashes, and BSD awk
+# rejects newlines in -v values.
+awk -v tablefile="${tmp}/table.md" '
+	/<!-- BEGIN SETTINGS TABLE/ {
+		print
+		while ((getline line < tablefile) > 0) print line
+		close(tablefile)
+		skip = 1
+		next
+	}
 	/<!-- END SETTINGS TABLE/ { skip = 0 }
 	!skip { print }
-' "${doc}" >"${tmp}"
-mv "${tmp}" "${doc}"
+' "${doc}" >"${tmp}/doc.md"
+cat "${tmp}/doc.md" >"${doc}" # keep the file's mode

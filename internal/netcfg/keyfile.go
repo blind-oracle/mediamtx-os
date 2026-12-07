@@ -65,11 +65,14 @@ func unescapeGKeyFile(s string) string {
 
 var reByteList = regexp.MustCompile(`^(\d{1,3};)+$`)
 
-// decodeSSID handles NetworkManager's byte-list form ("72;111;109;101;"),
-// used for SSIDs that are not plain text.
+// decodeSSID undoes NetworkManager's SSID encoding on top of the GLib
+// escaping (libnm-core nm-keyfile.c, ssid_writer/get_bytes): SSIDs with
+// non-printable or non-ASCII bytes are written as a byte list
+// ("72;111;109;101;"); printable ones as a string with each ';' escaped as
+// "\;" so that e.g. "16;17;" is not mistaken for a byte list.
 func decodeSSID(v string) string {
 	if !reByteList.MatchString(v) {
-		return v
+		return strings.ReplaceAll(v, `\;`, ";")
 	}
 	var b []byte
 	for _, part := range strings.Split(strings.TrimSuffix(v, ";"), ";") {

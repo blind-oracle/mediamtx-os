@@ -11,7 +11,7 @@ set -euo pipefail
 
 cd "${REPO_ROOT}"
 fail=0
-stage=stage-mediamtx
+stage="stage-mediamtx"
 
 for f in "${stage}/prerun.sh" "${stage}/EXPORT_IMAGE"; do
 	[ -f "${f}" ] || { echo "missing ${f}"; fail=1; }

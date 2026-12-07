@@ -197,8 +197,10 @@ func TestEnableWireless(t *testing.T) {
 }
 
 func TestParseKeyfile(t *testing.T) {
-	kf := ParseKeyfile([]byte("[connection]\nid=x\n\n[wifi]\nssid=\\sMy\\;Net \nhidden=true\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=a\\\\b \n\n[ipv4]\naddress1=192.168.1.5/24,192.168.1.1\ndns=1.1.1.1;9.9.9.9;\nmethod=manual\n"))
-	if got := kf.Get("wifi", "ssid"); got != " My;Net " {
+	// As nmcli writes it: NM escapes ';' in the SSID as "\;", then GLib
+	// escapes the backslash and the leading space.
+	kf := ParseKeyfile([]byte("[connection]\nid=x\n\n[wifi]\nssid=\\sMy\\\\;Net \nhidden=true\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=a\\\\b \n\n[ipv4]\naddress1=192.168.1.5/24,192.168.1.1\ndns=1.1.1.1;9.9.9.9;\nmethod=manual\n"))
+	if got := decodeSSID(kf.Get("wifi", "ssid")); got != " My;Net " {
 		t.Errorf("ssid = %q", got)
 	}
 	if got := kf.Get("wifi-security", "psk"); got != "a\\b " {
@@ -208,7 +210,16 @@ func TestParseKeyfile(t *testing.T) {
 	if ip.Address.String() != "192.168.1.5/24" || ip.Gateway.String() != "192.168.1.1" || len(ip.DNS) != 2 {
 		t.Errorf("ipv4 = %+v", ip)
 	}
-	if got := decodeSSID("72;111;109;101;"); got != "Home" {
-		t.Errorf("decodeSSID = %q", got)
+	for in, want := range map[string]string{
+		"72;111;109;101;":    "Home",
+		`16\;17\;`:           "16;17;", // text that looks like a byte list
+		`a\\;b`:              `a\;b`,   // backslash before a semicolon
+		`back\slash`:         `back\slash`,
+		"67;97;102;195;169;": "Caf\u00e9",
+		"300;":               "300;", // not a byte
+	} {
+		if got := decodeSSID(in); got != want {
+			t.Errorf("decodeSSID(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
