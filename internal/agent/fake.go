@@ -50,8 +50,23 @@ func NewFake(admin *auth.Store) *Fake {
 	}
 }
 
+// log records a request; the caller holds f.mu.
 func (f *Fake) log(format string, args ...any) {
 	f.Requests = append(f.Requests, fmt.Sprintf(format, args...))
+}
+
+// logLocked records a request for a method that does not otherwise lock.
+func (f *Fake) logLocked(format string, args ...any) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.log(format, args...)
+}
+
+// Log returns a copy of the recorded requests.
+func (f *Fake) Log() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.Requests...)
 }
 
 // State implements API.
@@ -222,10 +237,13 @@ func (f *Fake) SetTimezone(_ context.Context, tz string) error {
 }
 
 // Reboot implements API.
-func (f *Fake) Reboot(context.Context) error { f.log("reboot"); return nil }
+func (f *Fake) Reboot(context.Context) error { f.logLocked("reboot"); return nil }
+
+// Shutdown implements API.
+func (f *Fake) Shutdown(context.Context) error { f.logLocked("shutdown"); return nil }
 
 // RestartMediaMTX implements API.
-func (f *Fake) RestartMediaMTX(context.Context) error { f.log("restart-mediamtx"); return nil }
+func (f *Fake) RestartMediaMTX(context.Context) error { f.logLocked("restart-mediamtx"); return nil }
 
 // Logs implements API.
 func (f *Fake) Logs(_ context.Context, unit string) (*LogsResponse, error) {

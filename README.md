@@ -52,7 +52,7 @@ The web interface's *Live* page plays the stream without a separate login. To le
 
 ## Changing settings later
 
-- **Web interface:** camera (resolution, frame rate, bitrate, orientation, exposure, focus, text overlay), network, host name, time zone, passwords, reboot and logs.
+- **Web interface:** camera (resolution, frame rate, bitrate, orientation, exposure, focus, text overlay), network, host name, time zone, passwords, reboot, shutdown and logs.
 - **SD card:** edit `mediamtx-os.txt` again and reboot. Only the settings you changed are applied, so this never undoes changes made in the web interface. `mediamtx-os-status.txt` next to it lists what was applied and any mistakes found.
 - **Forgot the password?** Put a new `ADMIN_PASSWORD` in `mediamtx-os.txt` and reboot.
 

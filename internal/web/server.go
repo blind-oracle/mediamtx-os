@@ -77,6 +77,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/system/password", s.authed(s.postPassword))
 	mux.Handle("PUT /api/system/stream-auth", s.authed(s.putStreamAuth))
 	mux.Handle("POST /api/system/reboot", s.authed(s.postReboot))
+	mux.Handle("POST /api/system/shutdown", s.authed(s.postShutdown))
 	mux.Handle("POST /api/system/restart-mediamtx", s.authed(s.postRestartMediaMTX))
 	mux.Handle("GET /api/system/logs", s.authed(s.getLogs))
 

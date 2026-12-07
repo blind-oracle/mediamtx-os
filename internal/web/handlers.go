@@ -317,6 +317,14 @@ func (s *Server) postReboot(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusAccepted)
 }
 
+func (s *Server) postShutdown(w http.ResponseWriter, r *http.Request) {
+	if err := s.Agent.Shutdown(r.Context()); err != nil {
+		s.agentErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
+}
+
 func (s *Server) postRestartMediaMTX(w http.ResponseWriter, r *http.Request) {
 	if err := s.Agent.RestartMediaMTX(r.Context()); err != nil {
 		s.agentErr(w, err)

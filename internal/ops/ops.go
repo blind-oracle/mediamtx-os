@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -324,10 +325,19 @@ func (o *Ops) verifyCamera(ctx context.Context, d *mtxconf.Doc) error {
 // ---- System ------------------------------------------------------------
 
 // Reboot reboots after a short delay (so the HTTP response gets out).
-func (o *Ops) Reboot() {
+func (o *Ops) Reboot() { o.power("reboot") }
+
+// Shutdown powers the board off after a short delay (so the HTTP response
+// gets out). It stays off until its power is reconnected (a Pi 5 or 500 can
+// also be started with its power button).
+func (o *Ops) Shutdown() { o.power("poweroff") }
+
+func (o *Ops) power(verb string) {
 	go func() {
 		time.Sleep(time.Second)
-		_, _ = o.Run.Run(context.Background(), nil, "systemctl", "reboot")
+		if _, err := o.Run.Run(context.Background(), nil, "systemctl", verb); err != nil {
+			log.Printf("systemctl %s: %v", verb, err)
+		}
 	}()
 }
 

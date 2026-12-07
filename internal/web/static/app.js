@@ -556,6 +556,13 @@ async function system() {
     if (!confirm("Reboot the camera now?")) return;
     busy(ev.target, async () => { await api("POST", "/api/system/reboot"); waitForReboot(); });
   });
+  $("[data-shutdown]", view).addEventListener("click", async (ev) => {
+    if (!confirm("Shut down the camera now?\n\nTo start it again, unplug its power and plug it back in. It cannot be started from this page.")) return;
+    const ok = await busy(ev.target, async () => { await api("POST", "/api/system/shutdown"); return true; });
+    if (!ok) return;
+    $$("#app button").forEach((b) => (b.disabled = true));
+    toast("Shutting down. Wait until the green light on the board has gone out, then you can unplug the power.", false, 0);
+  });
 
   const logs = $("[data-logs]", view);
   const unit = $("[data-log-unit]", view);

@@ -31,6 +31,7 @@ type API interface {
 	SetHostname(ctx context.Context, name string) error
 	SetTimezone(ctx context.Context, tz string) error
 	Reboot(ctx context.Context) error
+	Shutdown(ctx context.Context) error
 	RestartMediaMTX(ctx context.Context) error
 	Logs(ctx context.Context, unit string) (*LogsResponse, error)
 }
@@ -167,6 +168,11 @@ func (c *Client) SetTimezone(ctx context.Context, tz string) error {
 // Reboot implements API.
 func (c *Client) Reboot(ctx context.Context) error {
 	return c.do(ctx, http.MethodPost, "/v1/reboot", nil, nil)
+}
+
+// Shutdown implements API.
+func (c *Client) Shutdown(ctx context.Context) error {
+	return c.do(ctx, http.MethodPost, "/v1/shutdown", nil, nil)
 }
 
 // RestartMediaMTX implements API.

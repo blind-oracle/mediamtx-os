@@ -154,6 +154,33 @@ func TestHostnameTimezoneValidation(t *testing.T) {
 	}
 }
 
+func TestRebootAndShutdown(t *testing.T) {
+	s, run, _ := newTestServer(t)
+	h := s.Handler()
+	for _, path := range []string{"/v1/reboot", "/v1/shutdown"} {
+		if rec := call(t, h, "POST", path, nil); rec.Code != http.StatusAccepted {
+			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
+		}
+	}
+	// Both run after a delay, so the HTTP response gets out first.
+	want := []string{"systemctl reboot", "systemctl poweroff"}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		cmds := strings.Join(run.Commands(), "\n")
+		missing := false
+		for _, w := range want {
+			missing = missing || !strings.Contains(cmds, w)
+		}
+		if !missing {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("commands:\n%s", cmds)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
 func TestWifiJob(t *testing.T) {
 	s, _, dir := newTestServer(t)
 	h := s.Handler()

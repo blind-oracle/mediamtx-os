@@ -264,6 +264,22 @@ func TestCameraAndNetwork(t *testing.T) {
 	}
 }
 
+func TestShutdown(t *testing.T) {
+	h := loggedIn(t)
+	tok := h.csrf
+	h.csrf = ""
+	if resp, _ := h.do("POST", "/api/system/shutdown", nil); resp.StatusCode != 403 {
+		t.Errorf("no csrf: %d", resp.StatusCode)
+	}
+	h.csrf = tok
+	if resp, m := h.do("POST", "/api/system/shutdown", nil); resp.StatusCode != 202 {
+		t.Fatalf("shutdown: %d %v", resp.StatusCode, m)
+	}
+	if got := strings.Join(h.fake.Log(), "\n"); strings.Count(got, "shutdown") != 1 {
+		t.Errorf("agent requests:\n%s", got)
+	}
+}
+
 func TestStaticAssets(t *testing.T) {
 	h := newHarness(t)
 	for _, p := range []string{"/", "/static/app.js", "/static/style.css", "/static/icon.svg"} {

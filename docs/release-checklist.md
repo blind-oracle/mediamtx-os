@@ -36,6 +36,7 @@ CI cannot test the camera, Wi-Fi or real boots. Before publishing a draft releas
 - ☐ Network: switch to static IP and back to DHCP.
 - ☐ System: host name change (new `.local` name works), time zone, stream user, password change logs out other browsers.
 - ☐ Reboot from the UI; the page comes back.
+- ☐ Shut down from the UI; the green light goes out and stays out, and the camera starts again when its power is reconnected (Pi 5: also with the power button).
 
 ## Streams
 

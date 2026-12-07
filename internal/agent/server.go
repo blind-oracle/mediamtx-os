@@ -78,6 +78,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /v1/hostname", s.putHostname)
 	mux.HandleFunc("PUT /v1/timezone", s.putTimezone)
 	mux.HandleFunc("POST /v1/reboot", s.postReboot)
+	mux.HandleFunc("POST /v1/shutdown", s.postShutdown)
 	mux.HandleFunc("POST /v1/restart-mediamtx", s.postRestartMediaMTX)
 	mux.HandleFunc("GET /v1/logs", s.getLogs)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -337,6 +338,11 @@ func (s *Server) putTimezone(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) postReboot(w http.ResponseWriter, r *http.Request) {
 	s.Ops.Reboot()
+	w.WriteHeader(http.StatusAccepted)
+}
+
+func (s *Server) postShutdown(w http.ResponseWriter, r *http.Request) {
+	s.Ops.Shutdown()
 	w.WriteHeader(http.StatusAccepted)
 }
 
